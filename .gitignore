@@ -1,0 +1,23 @@
+# sekrety
+*.key
+*.pem
+*.env
+.env*
+kubeconfig*
+*secret*.yaml
+!*.example
+
+# terraform / opentofu
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# modele
+*.gguf
+*.safetensors
+models/
+
+# inne
+.DS_Store
+*.log
+__pycache__/
