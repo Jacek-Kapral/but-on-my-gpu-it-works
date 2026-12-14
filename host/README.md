@@ -1,0 +1,1 @@
+Host configuration as code (Ansible, planned). Current state is described in docs/host-setup.md.
