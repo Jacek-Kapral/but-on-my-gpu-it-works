@@ -1,0 +1,40 @@
+# vLLM inference server (Phase 1).
+# Design rationale: docs/adr/0002-run-inference-in-containers.md
+services:
+  vllm:
+    # Pinned by digest for reproducibility (see docs/host-setup.md).
+    # Update deliberately: a pinned image gets no automatic fixes.
+    image: vllm/vllm-openai-rocm@sha256:6735b43d690efc66934ccd55485913b68350de626b832b07cd27f53763256ea7
+    container_name: vllm
+
+    devices:
+      - /dev/kfd                                  # compute interface (shared by all GPUs)
+      - ${GPU_RENDER_NODE:-/dev/dri/renderD128}   # ONLY the discrete GPU, never the iGPU
+    group_add:
+      - video
+      - "${RENDER_GID:?set RENDER_GID in .env}"
+    security_opt:
+      - seccomp:unconfined   # listed in AMD docs; open question in ADR 0002: is it needed?
+    cap_add:
+      - SYS_PTRACE
+    ipc: host
+
+    ports:
+      - "127.0.0.1:8000:8000"   # localhost only: this server has no authentication
+
+    volumes:
+      - ${HF_CACHE_DIR:-${HOME}/hf-cache}:/root/.cache/huggingface   # model weights
+      - ${VLLM_CACHE_DIR:-${HOME}/vllm-cache}:/root/.cache/vllm      # compile cache, faster restarts
+
+    # The image entrypoint is `vllm serve`; arguments below are appended to it.
+    command:
+      - --model
+      - ${MODEL:-Qwen/Qwen3-0.6B}
+
+    # Cold start takes about two minutes (weights, torch.compile, kernel warmup).
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 300s
