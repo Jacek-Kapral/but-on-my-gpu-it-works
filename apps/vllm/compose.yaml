@@ -30,6 +30,11 @@ services:
     command:
       - --model
       - ${MODEL:-Qwen/Qwen3-0.6B}
+      - --max-model-len
+      - "${MAX_MODEL_LEN:-8192}"
+
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
 
     # Cold start takes about two minutes (weights, torch.compile, kernel warmup).
     healthcheck:
