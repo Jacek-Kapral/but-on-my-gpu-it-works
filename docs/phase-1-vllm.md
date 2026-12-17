@@ -64,11 +64,23 @@ SLI mapping: planned in `docs/slo.md`.
 - The anonymous-request warning from Hugging Face disappeared after setting `HF_TOKEN`.
 - Idle desktop session costs almost no VRAM: 0.16 GiB of 15.92 GiB used with vLLM
   stopped, so moving the display to the iGPU is not worth it.
+- Single-stream generation, Qwen3-4B bf16, `MAX_MODEL_LEN=8192`: 161 tokens in 3.2 s,
+  about 50 tok/s (one run, includes prefill). A rough ceiling of about 80 tok/s follows
+  from the card's nominal memory bandwidth (calculated, not measured).
+- Batching: 3 parallel identical requests gave 454 tokens in 3.44 s, about 132 tok/s
+  aggregate (2.6x the single stream), with wall time 3.2 s to 3.4 s. Single runs, short
+  prompts.
+- Outputs are not bit-identical under batching even at `temperature: 0`: the same
+  request gave 161 tokens alone and 149, 149 and 156 tokens when sent three in parallel.
+  A separate run with `logprobs` shows near-ties at the points where the texts diverge
+  (e.g. " speed" 0.44 vs " improve" 0.44), so small numerical differences can flip the
+  choice. Throughput must be computed from `usage.completion_tokens`, and tests should
+  not assert exact output text.
 
 ## Open items
 
 - Is `seccomp=unconfined` required? (ADR 0002)
 - Can `--device` use the stable `/dev/dri/by-path/...` symlink?
-- Measure single-stream generation speed and time to healthy with a warm cache.
+- Measure time to healthy with a warm cache.
 - Test `--enforce-eager` (memory saved by CUDA graphs vs. speed lost).
 - Baseline load test (TTFT/ITL under concurrency) in `loadtest/`.
