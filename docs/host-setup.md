@@ -25,6 +25,14 @@ Verified: 2026-12-14
 ## Access
 - Remote access over SSH with key authentication (dedicated key for this host)
 
-## Open items
-- Verify GPU visibility inside a container (only gfx1201 should be exposed)
-- Check VRAM usage at idle: `rocm-smi --showmeminfo vram`
+## Verification
+
+- Container GPU visibility (2026-12-14): a container started with only `/dev/kfd` and
+  the render node of the RX 9070 XT listed just `gfx1201` (plus its generic target) in
+  `rocminfo`; the integrated GPU (`gfx1036`) was not visible. See ADR 0002.
+- Idle VRAM (2026-12-17, vLLM stopped): 0.16 GiB of 15.92 GiB used on the RX 9070 XT.
+  The integrated GPU has 512 MiB of VRAM, about 25 MiB used.
+
+## Related
+
+- vLLM results, KV cache budget and metrics: [Phase 1 notes](phase-1-vllm.md)
